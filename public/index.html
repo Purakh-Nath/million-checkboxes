@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CheckStorm - Real-time Checkbox Grid</title>
+  <meta name="description" content="A real-time collaborative checkbox grid. Toggle checkboxes and watch changes happen live for everyone." />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+<div id="loading-screen">
+  <div class="loading-logo">Check<span>Storm</span></div>
+  <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+  <div class="loading-text">connecting to storm...</div>
+</div>
+
+<div id="auth-overlay">
+  <div class="auth-card">
+    <div style="font-size:36px;margin-bottom:12px;">⛈</div>
+    <h2>Join the storm</h2>
+    <p>Login to toggle checkboxes and see your changes reflect in real time for everyone connected.</p>
+    <a href="/auth/login" class="btn btn-primary">Login to play</a>
+    <button onclick="document.getElementById('auth-overlay').classList.remove('visible')"
+            class="btn btn-ghost" style="width:100%;padding:10px;">
+      Watch only
+    </button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="logo">Check<span>Storm</span></div>
+      <div class="status-dot" id="status-dot" title="WebSocket connection"></div>
+    </div>
+    <div class="header-right">
+      <div class="online-badge">
+        <div class="dot"></div>
+        <span id="online-count">0</span> online
+      </div>
+      <div id="user-area">
+        <a href="/auth/login" class="btn btn-primary" id="login-btn">Login to play</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <div class="stats-bar">
+      <div class="stat">
+        <div class="stat-val" id="online-count-stat">0</div>
+        <div class="stat-label">Online now</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="checked-count">0</div>
+        <div class="stat-label">Checked</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="total-count"></div>
+        <div class="stat-label">Total boxes</div>
+      </div>
+      <div class="stat" style="flex:2;min-width:200px;">
+        <div class="stat-val" style="font-size:13px;color:var(--storm-300)">
+          Toggle any box. Everyone sees it instantly.
+        </div>
+        <div class="stat-label">Real-time via WebSocket + Redis Pub/Sub</div>
+      </div>
+    </div>
+
+    <!-- Grid area -->
+    <div class="grid-header">
+      <div>
+        <div class="grid-title">Checkbox Grid</div>
+        <div class="grid-subtitle">100 × 100 &nbsp;·&nbsp; stored as Redis bitfield</div>
+      </div>
+      <div class="toolbar">
+        <label for="zoom-range" style="font-family:var(--font-mono);font-size:11px;color:var(--storm-400)">SIZE</label>
+        <input type="range" id="zoom-range" min="6" max="24" value="10"
+            oninput="resizeCells(this.value)" />
+      </div>
+    </div>
+
+    <div id="grid-container">
+      <!-- Skeleton shown before WS init -->
+      <div id="grid-skeleton">
+        <!-- 200 skeleton cells -->
+      </div>
+      <!-- Real grid populated by app.js -->
+      <div id="checkbox-grid"></div>
+    </div>
+
+  </main>
+</div>
+
+
+<div id="toast-container"></div>
+
+<script>
+  // skeleton before app.js loads
+  const skel = document.getElementById('grid-skeleton');
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < 300; i++) {
+    const d = document.createElement('div');
+    d.className = 'skel-cell';
+    d.style.animationDelay = (Math.random() * 1.5) + 's';
+    frag.appendChild(d);
+  }
+  skel.appendChild(frag);
+  skel.style.gridTemplateColumns = 'repeat(50, 1fr)';
+
+  // Cell size control
+  function resizeCells(size) {
+    const grid = document.getElementById('checkbox-grid');
+    if (grid) {
+      const cells = grid.querySelectorAll('.cb-cell');
+      cells.forEach(c => {
+        c.style.width  = size + 'px';
+        c.style.height = size + 'px';
+      });
+    }
+  }
+
+  // sync online count to stat bar
+  const _origOnlineUpdate = window.updateOnlineCount;
+  const onlineStatEl = document.getElementById('online-count-stat');
+  const onlineHeaderEl = document.getElementById('online-count');
+
+  const observer = new MutationObserver(() => {
+    if (onlineStatEl && onlineHeaderEl) {
+      onlineStatEl.textContent = onlineHeaderEl.textContent;
+    }
+  });
+  if (onlineHeaderEl) {
+    observer.observe(onlineHeaderEl, { childList: true });
+  }
+</script>
+
+<script src="./app.js"></script>
+</body>
+</html>
